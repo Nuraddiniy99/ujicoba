@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MasChat Ultra-Pro | Rizki Nur Amaludin</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --p-color: #6366f1; --p-glow: rgba(99, 102, 241, 0.4);
+            --bg: #020617; --glass: rgba(15, 23, 42, 0.8);
+            --border: rgba(255, 255, 255, 0.08); --text: #f8fafc;
+            --secondary: #1e293b;
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; justify-content: center; overflow: hidden; }
+
+        .app-shell {
+            width: 100%; max-width: 500px; height: 100vh; display: flex; flex-direction: column;
+            background: radial-gradient(circle at top right, #1e1b4b 0%, #020617 100%);
+            position: relative; overflow: hidden;
+        }
+
+        /* --- Header --- */
+        header {
+            padding: 15px 20px; display: flex; align-items: center; gap: 12px;
+            border-bottom: 1px solid var(--border); background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(20px); z-index: 50;
+        }
+        .pfp-wrap { position: relative; }
+        .pfp { width: 42px; height: 42px; border-radius: 14px; background: linear-gradient(135deg, var(--p-color), #a855f7); display: grid; place-items: center; font-size: 1.1rem; }
+        .online-status { position: absolute; bottom: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; background: #10b981; border: 2px solid var(--bg); }
+        .info h3 { font-size: 0.9rem; font-weight: 700; }
+        .info p { font-size: 0.65rem; color: #10b981; opacity: 0.8; }
+
+        /* --- Chat Flow --- */
+        #chat-flow {
+            flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+            scroll-behavior: smooth; padding-bottom: 100px;
+        }
+        .msg-wrapper { position: relative; transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .bubble {
+            max-width: 82%; padding: 12px 16px; border-radius: 22px; font-size: 0.9rem; line-height: 1.5;
+            position: relative; transition: 0.3s;
+        }
+        .me { align-self: flex-end; background: var(--p-color); border-bottom-right-radius: 4px; color: white; margin-left: auto; }
+        .bot { align-self: flex-start; background: var(--secondary); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg-img { max-width: 100%; border-radius: 12px; margin-top: 5px; }
+
+        /* --- Drawers (Attachment & Emoji) --- */
+        .drawer {
+            position: absolute; bottom: -100%; left: 0; width: 100%; background: var(--glass);
+            backdrop-filter: blur(30px); border-top: 1px solid var(--border); border-radius: 25px 25px 0 0;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100; padding: 25px;
+        }
+        .drawer.active { bottom: 0; }
+        .attach-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
+        .attach-item { cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 0.7rem; }
+        .attach-icon { width: 55px; height: 55px; border-radius: 18px; display: grid; place-items: center; font-size: 1.3rem; transition: 0.2s; }
+        .attach-item:active .attach-icon { transform: scale(0.9); }
+
+        /* --- Emoji Panel --- */
+        .emoji-panel { height: 250px; overflow-y: auto; display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; padding: 10px; }
+        .emoji-item { font-size: 1.5rem; cursor: pointer; text-align: center; padding: 5px; border-radius: 8px; transition: 0.2s; }
+        .emoji-item:active { background: var(--border); }
+
+        /* --- Control Bar --- */
+        .control-bar {
+            padding: 12px 18px; background: rgba(2, 6, 23, 0.9); border-top: 1px solid var(--border);
+            display: flex; align-items: flex-end; gap: 10px; z-index: 110;
+            padding-bottom: calc(12px + var(--safe-bottom));
+        }
+        .input-group {
+            flex: 1; background: rgba(255, 255, 255, 0.05); border-radius: 24px;
+            display: flex; align-items: flex-end; padding: 5px 15px; border: 1px solid var(--border);
+        }
+        #text-input {
+            flex: 1; background: transparent; border: none; padding: 10px 0; color: white;
+            outline: none; max-height: 100px; overflow-y: auto; font-size: 0.95rem;
+        }
+        .tool-btn { color: var(--text-muted); font-size: 1.2rem; cursor: pointer; padding: 8px 5px; transition: 0.2s; }
+        .tool-btn:hover { color: var(--p-color); }
+        .send-btn {
+            width: 45px; height: 45px; border-radius: 50%; border: none;
+            background: var(--p-color); color: white; display: grid; place-items: center;
+            cursor: pointer; box-shadow: 0 4px 15px var(--p-glow); transition: 0.3s;
+        }
+        .send-btn:active { transform: scale(0.8); }
+
+        /* --- Reply Preview --- */
+        #reply-box {
+            display: none; padding: 8px 15px; background: rgba(0,0,0,0.3); border-left: 3px solid var(--p-color);
+            margin: 5px 20px; border-radius: 4px; font-size: 0.8rem; animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <header>
+        <div class="pfp-wrap">
+            <div class="pfp"><i class="fa-solid fa-bolt"></i></div>
+            <div class="online-status"></div>
+        </div>
+        <div class="info">
+            <h3>Rizki Nur Amaludin <i class="fa-solid fa-circle-check" style="color:var(--p-color); font-size:0.8rem"></i></h3>
+            <p>MasChat Neural Interface Online</p>
+        </div>
+        <i class="fa-solid fa-ellipsis-vertical" style="margin-left:auto; opacity:0.6"></i>
+    </header>
+
+    <div id="chat-flow"></div>
+
+    <div id="reply-box">
+        <div style="display:flex; justify-content:space-between">
+            <span id="rep-target" style="font-weight:bold; color:var(--p-color)">Membalas...</span>
+            <i class="fa-solid fa-xmark" onclick="closeReply()"></i>
+        </div>
+        <div id="rep-text" style="opacity:0.7; font-size:0.75rem"></div>
+    </div>
+
+    <div class="control-bar">
+        <div class="tool-btn" onclick="toggleDrawer('attachDrawer')"><i class="fa-solid fa-plus"></i></div>
+        <div class="input-group">
+            <div class="tool-btn" onclick="toggleDrawer('emojiDrawer')"><i class="fa-regular fa-face-smile"></i></div>
+            <textarea id="text-input" placeholder="Ketik pesan..." rows="1"></textarea>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="handleSend()"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+
+    <div class="drawer" id="attachDrawer">
+        <div class="attach-grid">
+            <div class="attach-item" onclick="triggerFile('image/*')">
+                <div class="attach-icon" style="background:#e11d48"><i class="fa-solid fa-image"></i></div>
+                <span>Galeri</span>
+            </div>
+            <div class="attach-item" onclick="triggerFile('*/*')">
+                <div class="attach-icon" style="background:#7c3aed"><i class="fa-solid fa-file"></i></div>
+                <span>Dokumen</span>
+            </div>
+            <div class="attach-item" onclick="triggerFile('camera')">
+                <div class="attach-icon" style="background:#2563eb"><i class="fa-solid fa-camera"></i></div>
+                <span>Kamera</span>
+            </div>
+            <div class="attach-item" onclick="shareLocation()">
+                <div class="attach-icon" style="background:#059669"><i class="fa-solid fa-location-dot"></i></div>
+                <span>Lokasi</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="drawer" id="emojiDrawer">
+        <div class="emoji-panel" id="emojiContainer"></div>
+    </div>
+
+    <input type="file" id="fileInput" style="display:none" onchange="uploadFile(this)">
+</div>
+
+<script>
+    // --- CONFIGURATION ---
+    const BOT_TOKEN = "ISI_TOKEN_BOT_ANDA";
+    const MY_ID = "5249370535";
+    
+    let activeReply = null;
+    let offset = localStorage.getItem('mc_offset') || 0;
+
+    // --- EMOJI ENGINE ---
+    const emojis = ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🤩","🥳","😏","😒","😞","😔","😟","😕","🙁","☹️","😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫","🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","🤐","🥴","🤢","🤮","🤧","😷","🤒","🤕","🤑","🤠","😈","👿","👹","👺","🤡","👻","💀","☠️","👽","👾","🤖","🎃","😺","😸","😹","😻","😼","😽","🙀","😿","😾"];
+    
+    const emojiContainer = document.getElementById('emojiContainer');
+    emojis.forEach(e => {
+        const span = document.createElement('span');
+        span.className = 'emoji-item';
+        span.innerText = e;
+        span.onclick = () => { document.getElementById('text-input').value += e; };
+        emojiContainer.appendChild(span);
+    });
+
+    // --- CORE LOGIC ---
+    function toggleDrawer(id) {
+        const drawers = ['attachDrawer', 'emojiDrawer'];
+        drawers.forEach(d => {
+            if(d === id) document.getElementById(d).classList.toggle('active');
+            else document.getElementById(d).classList.remove('active');
+        });
+    }
+
+    function triggerFile(type) {
+        const input = document.getElementById('fileInput');
+        if(type === 'camera') input.setAttribute('capture', 'environment');
+        else input.removeAttribute('capture');
+        input.accept = type;
+        input.click();
+        toggleDrawer();
+    }
+
+    async function handleSend() {
+        const input = document.getElementById('text-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        addBubble("Anda", text, 'me', activeReply);
+        input.value = '';
+        const repData = activeReply;
+        closeReply();
+
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                chat_id: MY_ID,
+                text: `<b>User:</b>\n${repData ? '⤴️ <i>Replying to: '+repData+'</i>\n' : ''}${text}`,
+                parse_mode: 'HTML'
+            })
+        });
+    }
+
+    async function uploadFile(input) {
+        const file = input.files[0];
+        if(!file) return;
+
+        addBubble("Anda", `📎 Mengirim file: ${file.name}...`, 'me');
+        toggleDrawer();
+
+        const formData = new FormData();
+        formData.append('chat_id', MY_ID);
+        formData.append('document', file);
+        formData.append('caption', `📁 File dari MasChat\n👤 User Session`);
+
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
+            method: 'POST',
+            body: formData
+        });
+    }
+
+    function addBubble(sender, text, type, reply = null) {
+        const flow = document.getElementById('chat-flow');
+        const wrap = document.createElement('div');
+        wrap.className = 'msg-wrapper';
+        
+        // Swipe to Reply Logic
+        let startX = 0;
+        wrap.ontouchstart = (e) => startX = e.touches[0].clientX;
+        wrap.ontouchmove = (e) => {
+            let diff = e.touches[0].clientX - startX;
+            if(diff > 60) {
+                wrap.style.transform = `translateX(50px)`;
+                setReply(sender, text);
+            }
+        };
+        wrap.ontouchend = () => wrap.style.transform = `translateX(0)`;
+
+        wrap.innerHTML = `
+            <div class="bubble ${type}">
+                ${reply ? `<div style="background:rgba(0,0,0,0.1); padding:5px; border-radius:8px; margin-bottom:8px; font-size:0.7rem">⤴️ ${reply}</div>` : ''}
+                <div style="font-size:0.7rem; font-weight:bold; margin-bottom:3px; opacity:0.6">${sender}</div>
+                ${text}
+            </div>
+        `;
+        flow.appendChild(wrap);
+        flow.scrollTop = flow.scrollHeight;
+        saveLocal(sender, text, type, reply);
+    }
+
+    function setReply(sender, text) {
+        activeReply = text;
+        document.getElementById('reply-box').style.display = 'block';
+        document.getElementById('rep-target').innerText = `Membalas ${sender}`;
+        document.getElementById('rep-text').innerText = text;
+        if(navigator.vibrate) navigator.vibrate(30);
+    }
+
+    function closeReply() {
+        activeReply = null;
+        document.getElementById('reply-box').style.display = 'none';
+    }
+
+    async function pollUpdates() {
+        try {
+            const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${Number(offset) + 1}&timeout=30`);
+            const data = await res.json();
+            if(data.ok && data.result.length > 0) {
+                data.result.forEach(u => {
+                    offset = u.update_id;
+                    localStorage.setItem('mc_offset', offset);
+                    if(u.message && u.message.chat.id.toString() === MY_ID) {
+                        addBubble("Admin", u.message.text, 'bot');
+                    }
+                });
+            }
+        } catch(e) {}
+        setTimeout(pollUpdates, 3000);
+    }
+
+    function saveLocal(sender, text, type, reply) {
+        let logs = JSON.parse(localStorage.getItem('mc_logs')) || [];
+        logs.push({sender, text, type, reply});
+        localStorage.setItem('mc_logs', JSON.stringify(logs.slice(-50)));
+    }
+
+    window.onload = () => {
+        let logs = JSON.parse(localStorage.getItem('mc_logs')) || [];
+        logs.forEach(l => addBubble(l.sender, l.text, l.type, l.reply));
+        pollUpdates();
+    };
+
+    // Auto-expand textarea
+    const tx = document.getElementById('text-input');
+    tx.oninput = function() {
+        this.style.height = "auto";
+        this.style.height = (this.scrollHeight) + "px";
+    };
+</script>
+
+</body>
+</html>
