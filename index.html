@@ -2,322 +2,1372 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>MasChat Ultra-Pro | Rizki Nur Amaludin</title>
-    
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MASIKI POS - Commercial Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        :root {
-            --p-color: #6366f1; --p-glow: rgba(99, 102, 241, 0.4);
-            --bg: #020617; --glass: rgba(15, 23, 42, 0.8);
-            --border: rgba(255, 255, 255, 0.08); --text: #f8fafc;
-            --secondary: #1e293b;
-            --safe-bottom: env(safe-area-inset-bottom);
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
-        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; justify-content: center; overflow: hidden; }
-
-        .app-shell {
-            width: 100%; max-width: 500px; height: 100vh; display: flex; flex-direction: column;
-            background: radial-gradient(circle at top right, #1e1b4b 0%, #020617 100%);
-            position: relative; overflow: hidden;
-        }
-
-        /* --- Header --- */
-        header {
-            padding: 15px 20px; display: flex; align-items: center; gap: 12px;
-            border-bottom: 1px solid var(--border); background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(20px); z-index: 50;
-        }
-        .pfp-wrap { position: relative; }
-        .pfp { width: 42px; height: 42px; border-radius: 14px; background: linear-gradient(135deg, var(--p-color), #a855f7); display: grid; place-items: center; font-size: 1.1rem; }
-        .online-status { position: absolute; bottom: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; background: #10b981; border: 2px solid var(--bg); }
-        .info h3 { font-size: 0.9rem; font-weight: 700; }
-        .info p { font-size: 0.65rem; color: #10b981; opacity: 0.8; }
-
-        /* --- Chat Flow --- */
-        #chat-flow {
-            flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px;
-            scroll-behavior: smooth; padding-bottom: 100px;
-        }
-        .msg-wrapper { position: relative; transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .bubble {
-            max-width: 82%; padding: 12px 16px; border-radius: 22px; font-size: 0.9rem; line-height: 1.5;
-            position: relative; transition: 0.3s;
-        }
-        .me { align-self: flex-end; background: var(--p-color); border-bottom-right-radius: 4px; color: white; margin-left: auto; }
-        .bot { align-self: flex-start; background: var(--secondary); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-        .msg-img { max-width: 100%; border-radius: 12px; margin-top: 5px; }
-
-        /* --- Drawers (Attachment & Emoji) --- */
-        .drawer {
-            position: absolute; bottom: -100%; left: 0; width: 100%; background: var(--glass);
-            backdrop-filter: blur(30px); border-top: 1px solid var(--border); border-radius: 25px 25px 0 0;
-            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 100; padding: 25px;
-        }
-        .drawer.active { bottom: 0; }
-        .attach-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; text-align: center; }
-        .attach-item { cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 0.7rem; }
-        .attach-icon { width: 55px; height: 55px; border-radius: 18px; display: grid; place-items: center; font-size: 1.3rem; transition: 0.2s; }
-        .attach-item:active .attach-icon { transform: scale(0.9); }
-
-        /* --- Emoji Panel --- */
-        .emoji-panel { height: 250px; overflow-y: auto; display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; padding: 10px; }
-        .emoji-item { font-size: 1.5rem; cursor: pointer; text-align: center; padding: 5px; border-radius: 8px; transition: 0.2s; }
-        .emoji-item:active { background: var(--border); }
-
-        /* --- Control Bar --- */
-        .control-bar {
-            padding: 12px 18px; background: rgba(2, 6, 23, 0.9); border-top: 1px solid var(--border);
-            display: flex; align-items: flex-end; gap: 10px; z-index: 110;
-            padding-bottom: calc(12px + var(--safe-bottom));
-        }
-        .input-group {
-            flex: 1; background: rgba(255, 255, 255, 0.05); border-radius: 24px;
-            display: flex; align-items: flex-end; padding: 5px 15px; border: 1px solid var(--border);
-        }
-        #text-input {
-            flex: 1; background: transparent; border: none; padding: 10px 0; color: white;
-            outline: none; max-height: 100px; overflow-y: auto; font-size: 0.95rem;
-        }
-        .tool-btn { color: var(--text-muted); font-size: 1.2rem; cursor: pointer; padding: 8px 5px; transition: 0.2s; }
-        .tool-btn:hover { color: var(--p-color); }
-        .send-btn {
-            width: 45px; height: 45px; border-radius: 50%; border: none;
-            background: var(--p-color); color: white; display: grid; place-items: center;
-            cursor: pointer; box-shadow: 0 4px 15px var(--p-glow); transition: 0.3s;
-        }
-        .send-btn:active { transform: scale(0.8); }
-
-        /* --- Reply Preview --- */
-        #reply-box {
-            display: none; padding: 8px 15px; background: rgba(0,0,0,0.3); border-left: 3px solid var(--p-color);
-            margin: 5px 20px; border-radius: 4px; font-size: 0.8rem; animation: slideUp 0.3s;
-        }
-
-        @keyframes slideUp { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        * { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { overscroll-behavior: none; }
+        .glass { background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .glass-dark { background: rgba(0, 0, 0, 0.3); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glass-card { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.15); }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .gradient-bg-2 { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .gradient-bg-3 { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+        .gradient-bg-4 { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); }
+        .gradient-bg-5 { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+        .animate-pulse-fast { animation: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        .bottom-sheet { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .bottom-sheet.closed { transform: translateY(100%); }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        .scale-in { animation: scaleIn 0.2s ease-out; }
+        @keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.1) 25%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.1) 75%); background-size: 200% 100%; animation: loading 1.5s infinite; }
+        @keyframes loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .touch-feedback:active { transform: scale(0.98); transition: transform 0.1s; }
+        input, button, select { touch-action: manipulation; }
+        .ios-safe-top { padding-top: env(safe-area-inset-top); }
+        .ios-safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        #qr-reader video { border-radius: 16px !important; }
+        #qr-reader__dashboard_section_csr span { color: white !important; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 2px; }
     </style>
 </head>
-<body>
+<body class="bg-gray-900 text-white overflow-hidden" x-data="masikiPOS()" x-init="initApp()">
 
-<div class="app-shell">
-    <header>
-        <div class="pfp-wrap">
-            <div class="pfp"><i class="fa-solid fa-bolt"></i></div>
-            <div class="online-status"></div>
-        </div>
-        <div class="info">
-            <h3>Rizki Nur Amaludin <i class="fa-solid fa-circle-check" style="color:var(--p-color); font-size:0.8rem"></i></h3>
-            <p>MasChat Neural Interface Online</p>
-        </div>
-        <i class="fa-solid fa-ellipsis-vertical" style="margin-left:auto; opacity:0.6"></i>
-    </header>
-
-    <div id="chat-flow"></div>
-
-    <div id="reply-box">
-        <div style="display:flex; justify-content:space-between">
-            <span id="rep-target" style="font-weight:bold; color:var(--p-color)">Membalas...</span>
-            <i class="fa-solid fa-xmark" onclick="closeReply()"></i>
-        </div>
-        <div id="rep-text" style="opacity:0.7; font-size:0.75rem"></div>
-    </div>
-
-    <div class="control-bar">
-        <div class="tool-btn" onclick="toggleDrawer('attachDrawer')"><i class="fa-solid fa-plus"></i></div>
-        <div class="input-group">
-            <div class="tool-btn" onclick="toggleDrawer('emojiDrawer')"><i class="fa-regular fa-face-smile"></i></div>
-            <textarea id="text-input" placeholder="Ketik pesan..." rows="1"></textarea>
-        </div>
-        <button class="send-btn" id="sendBtn" onclick="handleSend()"><i class="fa-solid fa-paper-plane"></i></button>
-    </div>
-
-    <div class="drawer" id="attachDrawer">
-        <div class="attach-grid">
-            <div class="attach-item" onclick="triggerFile('image/*')">
-                <div class="attach-icon" style="background:#e11d48"><i class="fa-solid fa-image"></i></div>
-                <span>Galeri</span>
-            </div>
-            <div class="attach-item" onclick="triggerFile('*/*')">
-                <div class="attach-icon" style="background:#7c3aed"><i class="fa-solid fa-file"></i></div>
-                <span>Dokumen</span>
-            </div>
-            <div class="attach-item" onclick="triggerFile('camera')">
-                <div class="attach-icon" style="background:#2563eb"><i class="fa-solid fa-camera"></i></div>
-                <span>Kamera</span>
-            </div>
-            <div class="attach-item" onclick="shareLocation()">
-                <div class="attach-icon" style="background:#059669"><i class="fa-solid fa-location-dot"></i></div>
-                <span>Lokasi</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="drawer" id="emojiDrawer">
-        <div class="emoji-panel" id="emojiContainer"></div>
-    </div>
-
-    <input type="file" id="fileInput" style="display:none" onchange="uploadFile(this)">
-</div>
-
-<script>
-    // --- CONFIGURATION ---
-    const BOT_TOKEN = "ISI_TOKEN_BOT_ANDA";
-    const MY_ID = "5249370535";
-    
-    let activeReply = null;
-    let offset = localStorage.getItem('mc_offset') || 0;
-
-    // --- EMOJI ENGINE ---
-    const emojis = ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🤩","🥳","😏","😒","😞","😔","😟","😕","🙁","☹️","😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫","🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","🤐","🥴","🤢","🤮","🤧","😷","🤒","🤕","🤑","🤠","😈","👿","👹","👺","🤡","👻","💀","☠️","👽","👾","🤖","🎃","😺","😸","😹","😻","😼","😽","🙀","😿","😾"];
-    
-    const emojiContainer = document.getElementById('emojiContainer');
-    emojis.forEach(e => {
-        const span = document.createElement('span');
-        span.className = 'emoji-item';
-        span.innerText = e;
-        span.onclick = () => { document.getElementById('text-input').value += e; };
-        emojiContainer.appendChild(span);
-    });
-
-    // --- CORE LOGIC ---
-    function toggleDrawer(id) {
-        const drawers = ['attachDrawer', 'emojiDrawer'];
-        drawers.forEach(d => {
-            if(d === id) document.getElementById(d).classList.toggle('active');
-            else document.getElementById(d).classList.remove('active');
-        });
-    }
-
-    function triggerFile(type) {
-        const input = document.getElementById('fileInput');
-        if(type === 'camera') input.setAttribute('capture', 'environment');
-        else input.removeAttribute('capture');
-        input.accept = type;
-        input.click();
-        toggleDrawer();
-    }
-
-    async function handleSend() {
-        const input = document.getElementById('text-input');
-        const text = input.value.trim();
-        if(!text) return;
-
-        addBubble("Anda", text, 'me', activeReply);
-        input.value = '';
-        const repData = activeReply;
-        closeReply();
-
-        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                chat_id: MY_ID,
-                text: `<b>User:</b>\n${repData ? '⤴️ <i>Replying to: '+repData+'</i>\n' : ''}${text}`,
-                parse_mode: 'HTML'
-            })
-        });
-    }
-
-    async function uploadFile(input) {
-        const file = input.files[0];
-        if(!file) return;
-
-        addBubble("Anda", `📎 Mengirim file: ${file.name}...`, 'me');
-        toggleDrawer();
-
-        const formData = new FormData();
-        formData.append('chat_id', MY_ID);
-        formData.append('document', file);
-        formData.append('caption', `📁 File dari MasChat\n👤 User Session`);
-
-        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendDocument`, {
-            method: 'POST',
-            body: formData
-        });
-    }
-
-    function addBubble(sender, text, type, reply = null) {
-        const flow = document.getElementById('chat-flow');
-        const wrap = document.createElement('div');
-        wrap.className = 'msg-wrapper';
+    <!-- App Container -->
+    <div class="relative h-screen w-full overflow-hidden">
         
-        // Swipe to Reply Logic
-        let startX = 0;
-        wrap.ontouchstart = (e) => startX = e.touches[0].clientX;
-        wrap.ontouchmove = (e) => {
-            let diff = e.touches[0].clientX - startX;
-            if(diff > 60) {
-                wrap.style.transform = `translateX(50px)`;
-                setReply(sender, text);
-            }
-        };
-        wrap.ontouchend = () => wrap.style.transform = `translateX(0)`;
+        <!-- Dynamic Background -->
+        <div class="fixed inset-0 z-0">
+            <div class="absolute inset-0 gradient-bg opacity-30"></div>
+            <div class="absolute top-0 left-0 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse"></div>
+            <div class="absolute bottom-0 right-0 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" style="animation-delay: 2s;"></div>
+            <div class="absolute top-1/2 left-1/2 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" style="animation-delay: 4s;"></div>
+        </div>
 
-        wrap.innerHTML = `
-            <div class="bubble ${type}">
-                ${reply ? `<div style="background:rgba(0,0,0,0.1); padding:5px; border-radius:8px; margin-bottom:8px; font-size:0.7rem">⤴️ ${reply}</div>` : ''}
-                <div style="font-size:0.7rem; font-weight:bold; margin-bottom:3px; opacity:0.6">${sender}</div>
-                ${text}
+        <!-- Loading Screen -->
+        <div x-show="isLoading" x-transition:leave="transition ease-out duration-500" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gray-900">
+            <div class="w-24 h-24 rounded-2xl gradient-bg flex items-center justify-center mb-6 animate-pulse">
+                <i class="fas fa-cash-register text-4xl text-white"></i>
             </div>
-        `;
-        flow.appendChild(wrap);
-        flow.scrollTop = flow.scrollHeight;
-        saveLocal(sender, text, type, reply);
-    }
+            <h1 class="text-2xl font-bold mb-2">MASIKI POS</h1>
+            <p class="text-gray-400 text-sm mb-8">Commercial Edition v1.0.0</p>
+            <div class="w-64 h-1 bg-gray-800 rounded-full overflow-hidden">
+                <div class="h-full gradient-bg-3 transition-all duration-300" :style="`width: ${loadingProgress}%`"></div>
+            </div>
+            <p class="text-xs text-gray-500 mt-4" x-text="loadingText"></p>
+        </div>
 
-    function setReply(sender, text) {
-        activeReply = text;
-        document.getElementById('reply-box').style.display = 'block';
-        document.getElementById('rep-target').innerText = `Membalas ${sender}`;
-        document.getElementById('rep-text').innerText = text;
-        if(navigator.vibrate) navigator.vibrate(30);
-    }
+        <!-- Setup Screen (First Time) -->
+        <div x-show="!isLoading && !isConfigured" class="fixed inset-0 z-40 flex items-center justify-center p-4 ios-safe-top ios-safe-bottom">
+            <div class="glass-card rounded-3xl p-8 w-full max-w-md scale-in">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 rounded-2xl gradient-bg flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-store text-3xl text-white"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold">Selamat Datang</h2>
+                    <p class="text-gray-400 text-sm mt-2">Konfigurasi aplikasi POS Anda</p>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Nama Toko</label>
+                        <input type="text" x-model="settings.storeName" placeholder="Contoh: Toko Asia Mesir" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 transition-colors">
+                    </div>
+                    
+                    <div>
+                        <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Google Apps Script URL</label>
+                        <textarea x-model="settings.gasUrl" placeholder="https://script.google.com/macros/s/..." rows="3" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 transition-colors text-xs"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">URL dari deployment Google Apps Script</p>
+                    </div>
 
-    function closeReply() {
-        activeReply = null;
-        document.getElementById('reply-box').style.display = 'none';
-    }
+                    <div>
+                        <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Mata Uang</label>
+                        <select x-model="settings.currency" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500 transition-colors">
+                            <option value="EGP">🇪🇬 Pound Mesir (EGP)</option>
+                            <option value="IDR">🇮🇩 Rupiah (IDR)</option>
+                            <option value="USD">🇺🇸 US Dollar (USD)</option>
+                        </select>
+                    </div>
 
-    async function pollUpdates() {
-        try {
-            const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${Number(offset) + 1}&timeout=30`);
-            const data = await res.json();
-            if(data.ok && data.result.length > 0) {
-                data.result.forEach(u => {
-                    offset = u.update_id;
-                    localStorage.setItem('mc_offset', offset);
-                    if(u.message && u.message.chat.id.toString() === MY_ID) {
-                        addBubble("Admin", u.message.text, 'bot');
+                    <button @click="saveSettings()" class="w-full gradient-bg rounded-xl py-4 font-semibold text-white shadow-lg shadow-purple-500/30 touch-feedback mt-6">
+                        <i class="fas fa-rocket mr-2"></i> Mulai Aplikasi
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main App Interface -->
+        <div x-show="!isLoading && isConfigured" class="relative z-10 h-full flex flex-col">
+            
+            <!-- Header -->
+            <header class="glass ios-safe-top px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center">
+                        <i class="fas fa-cash-register text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-sm leading-tight" x-text="settings.storeName || 'MASIKI POS'"></h1>
+                        <p class="text-xs text-gray-400" x-text="currentDateTime"></p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button @click="showNotifications = true" class="w-10 h-10 rounded-xl glass flex items-center justify-center relative touch-feedback">
+                        <i class="fas fa-bell text-gray-300"></i>
+                        <span x-show="notifications.length > 0" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-xs flex items-center justify-center" x-text="notifications.length"></span>
+                    </button>
+                    <button @click="currentView = 'settings'" class="w-10 h-10 rounded-xl glass flex items-center justify-center touch-feedback" :class="{'gradient-bg': currentView === 'settings'}">
+                        <i class="fas fa-cog text-gray-300" :class="{'text-white': currentView === 'settings'}"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 overflow-hidden relative">
+                
+                <!-- KASIR VIEW -->
+                <div x-show="currentView === 'kasir'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-x-4" x-transition:enter-end="opacity-100 translate-x-0" class="h-full flex flex-col">
+                    
+                    <!-- Search & Scan Bar -->
+                    <div class="p-4 space-y-3">
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" x-model="searchQuery" @input="searchProducts()" placeholder="Cari produk (nama/barcode)..." class="w-full bg-gray-800/50 border border-gray-700 rounded-2xl pl-12 pr-4 py-4 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 transition-colors">
+                        </div>
+                        <div class="flex space-x-2">
+                            <button @click="startBarcodeScanner()" class="flex-1 glass rounded-xl py-3 flex items-center justify-center space-x-2 touch-feedback">
+                                <i class="fas fa-barcode text-purple-400"></i>
+                                <span class="text-sm font-medium">Scan Barcode</span>
+                            </button>
+                            <button @click="showQuickAdd = true" class="flex-1 glass rounded-xl py-3 flex items-center justify-center space-x-2 touch-feedback">
+                                <i class="fas fa-plus text-green-400"></i>
+                                <span class="text-sm font-medium">Tambah Cepat</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Products Grid -->
+                    <div class="flex-1 overflow-y-auto px-4 pb-4 hide-scrollbar">
+                        <div x-show="isSearching" class="grid grid-cols-2 gap-3">
+                            <template x-for="product in filteredProducts" :key="product.id">
+                                <div @click="addToCart(product)" class="glass-card rounded-2xl p-3 touch-feedback scale-in cursor-pointer group hover:bg-white/20 transition-all">
+                                    <div class="aspect-square rounded-xl gradient-bg-2 mb-3 flex items-center justify-center relative overflow-hidden">
+                                        <i class="fas fa-box text-4xl text-white/80"></i>
+                                        <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                            <i class="fas fa-plus-circle text-3xl text-white"></i>
+                                        </div>
+                                    </div>
+                                    <h3 class="font-semibold text-sm truncate" x-text="product.name"></h3>
+                                    <p class="text-xs text-gray-400 mt-1" x-text="formatCurrency(product.price)"></p>
+                                    <p class="text-xs text-green-400 mt-1">Stok: <span x-text="product.stock"></span></p>
+                                </div>
+                            </template>
+                        </div>
+                        
+                        <!-- Categories View (when not searching) -->
+                        <div x-show="!isSearching" class="space-y-4">
+                            <div class="flex space-x-2 overflow-x-auto hide-scrollbar pb-2">
+                                <template x-for="cat in categories" :key="cat">
+                                    <button @click="selectedCategory = cat" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all" :class="selectedCategory === cat ? 'gradient-bg text-white' : 'glass text-gray-300'">
+                                        <span x-text="cat"></span>
+                                    </button>
+                                </template>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <template x-for="product in productsByCategory" :key="product.id">
+                                    <div @click="addToCart(product)" class="glass-card rounded-2xl p-3 touch-feedback scale-in cursor-pointer group hover:bg-white/20 transition-all">
+                                        <div class="aspect-square rounded-xl gradient-bg-3 mb-3 flex items-center justify-center relative overflow-hidden">
+                                            <i class="fas fa-box text-4xl text-white/80"></i>
+                                            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                <i class="fas fa-plus-circle text-3xl text-white"></i>
+                                            </div>
+                                        </div>
+                                        <h3 class="font-semibold text-sm truncate" x-text="product.name"></h3>
+                                        <p class="text-xs text-gray-400 mt-1" x-text="formatCurrency(product.price)"></p>
+                                        <p class="text-xs" :class="product.stock > 10 ? 'text-green-400' : 'text-red-400'" x-text="'Stok: ' + product.stock"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cart Summary Bar -->
+                    <div x-show="cart.length > 0" class="glass border-t border-gray-700 p-4 ios-safe-bottom">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <p class="text-xs text-gray-400"><span x-text="cart.length"></span> item(s)</p>
+                                <p class="text-xl font-bold" x-text="formatCurrency(cartTotal)"></p>
+                            </div>
+                            <button @click="showCartDetails = true" class="w-12 h-12 rounded-full gradient-bg flex items-center justify-center touch-feedback shadow-lg shadow-purple-500/30">
+                                <i class="fas fa-shopping-cart text-white"></i>
+                            </button>
+                        </div>
+                        <button @click="processCheckout()" class="w-full gradient-bg-4 rounded-xl py-4 font-bold text-white shadow-lg touch-feedback">
+                            BAYAR SEKARANG
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STOK VIEW -->
+                <div x-show="currentView === 'stok'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-x-4" x-transition:enter-end="opacity-100 translate-x-0" class="h-full flex flex-col">
+                    <div class="p-4 flex items-center justify-between">
+                        <h2 class="text-xl font-bold">Manajemen Stok</h2>
+                        <button @click="openAddProductDrawer()" class="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center touch-feedback">
+                            <i class="fas fa-plus text-white"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="px-4 mb-4">
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" x-model="stockSearch" placeholder="Cari produk..." class="w-full bg-gray-800/50 border border-gray-700 rounded-2xl pl-12 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500">
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-4 pb-4 hide-scrollbar">
+                        <div class="space-y-3">
+                            <template x-for="product in filteredStockProducts" :key="product.id">
+                                <div class="glass-card rounded-2xl p-4 flex items-center justify-between touch-feedback">
+                                    <div class="flex items-center space-x-4">
+                                        <div class="w-14 h-14 rounded-xl gradient-bg-2 flex items-center justify-center">
+                                            <i class="fas fa-box text-2xl text-white/80"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-semibold" x-text="product.name"></h3>
+                                            <p class="text-xs text-gray-400" x-text="'Barcode: ' + (product.barcode || '-')"></p>
+                                            <p class="text-sm text-purple-400 font-medium" x-text="formatCurrency(product.price)"></p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="flex items-center space-x-2 mb-2">
+                                            <button @click="updateStock(product, -1)" class="w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center touch-feedback">
+                                                <i class="fas fa-minus text-xs"></i>
+                                            </button>
+                                            <span class="w-10 text-center font-bold" x-text="product.stock"></span>
+                                            <button @click="updateStock(product, 1)" class="w-8 h-8 rounded-lg bg-green-500/20 text-green-400 flex items-center justify-center touch-feedback">
+                                                <i class="fas fa-plus text-xs"></i>
+                                            </button>
+                                        </div>
+                                        <button @click="editProduct(product)" class="text-xs text-blue-400">Edit</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LAPORAN VIEW -->
+                <div x-show="currentView === 'laporan'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-x-4" x-transition:enter-end="opacity-100 translate-x-0" class="h-full flex flex-col">
+                    <div class="p-4">
+                        <h2 class="text-xl font-bold mb-4">Laporan Penjualan</h2>
+                        
+                        <!-- Summary Cards -->
+                        <div class="grid grid-cols-2 gap-3 mb-6">
+                            <div class="glass-card rounded-2xl p-4">
+                                <p class="text-xs text-gray-400 mb-1">Penjualan Hari Ini</p>
+                                <p class="text-xl font-bold text-green-400" x-text="formatCurrency(todaySales)"></p>
+                            </div>
+                            <div class="glass-card rounded-2xl p-4">
+                                <p class="text-xs text-gray-400 mb-1">Profit Hari Ini</p>
+                                <p class="text-xl font-bold text-purple-400" x-text="formatCurrency(todayProfit)"></p>
+                            </div>
+                            <div class="glass-card rounded-2xl p-4">
+                                <p class="text-xs text-gray-400 mb-1">Total Transaksi</p>
+                                <p class="text-xl font-bold text-blue-400" x-text="todayTransactions"></p>
+                            </div>
+                            <div class="glass-card rounded-2xl p-4">
+                                <p class="text-xs text-gray-400 mb-1">Item Terjual</p>
+                                <p class="text-xl font-bold text-orange-400" x-text="todayItemsSold"></p>
+                            </div>
+                        </div>
+
+                        <!-- Filter -->
+                        <div class="flex space-x-2 mb-4 overflow-x-auto hide-scrollbar">
+                            <button @click="reportFilter = 'hari'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap" :class="reportFilter === 'hari' ? 'gradient-bg text-white' : 'glass text-gray-300'">Hari Ini</button>
+                            <button @click="reportFilter = 'minggu'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap" :class="reportFilter === 'minggu' ? 'gradient-bg text-white' : 'glass text-gray-300'">Minggu Ini</button>
+                            <button @click="reportFilter = 'bulan'" class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap" :class="reportFilter === 'bulan' ? 'gradient-bg text-white' : 'glass text-gray-300'">Bulan Ini</button>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-4 pb-4 hide-scrollbar">
+                        <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Riwayat Transaksi</h3>
+                        <div class="space-y-3">
+                            <template x-for="transaction in filteredTransactions" :key="transaction.id">
+                                <div class="glass-card rounded-2xl p-4 touch-feedback">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <div class="flex items-center space-x-2">
+                                            <span class="text-xs text-gray-400" x-text="formatDateTime(transaction.timestamp)"></span>
+                                            <span class="px-2 py-1 rounded-full text-xs" :class="transaction.status === 'completed' ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'" x-text="transaction.status === 'completed' ? 'Selesai' : 'Pending'"></span>
+                                        </div>
+                                        <span class="font-bold" x-text="formatCurrency(transaction.total)"></span>
+                                    </div>
+                                    <div class="space-y-1">
+                                        <template x-for="item in transaction.items" :key="item.id">
+                                            <div class="flex items-center justify-between text-sm">
+                                                <span class="text-gray-300" x-text="item.name + ' x' + item.quantity"></span>
+                                                <span class="text-gray-400" x-text="formatCurrency(item.price * item.quantity)"></span>
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <div class="mt-3 pt-2 border-t border-gray-700 flex items-center justify-between text-xs">
+                                        <span class="text-gray-500">Metode: <span x-text="transaction.paymentMethod"></span></span>
+                                        <span class="text-purple-400">Profit: <span x-text="formatCurrency(transaction.profit)"></span></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SETTINGS VIEW -->
+                <div x-show="currentView === 'settings'" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-x-4" x-transition:enter-end="opacity-100 translate-x-0" class="h-full flex flex-col overflow-y-auto hide-scrollbar">
+                    <div class="p-4">
+                        <h2 class="text-xl font-bold mb-6">Pengaturan</h2>
+                        
+                        <div class="space-y-6">
+                            <!-- Store Settings -->
+                            <div class="glass-card rounded-2xl p-4">
+                                <h3 class="font-semibold mb-4 flex items-center">
+                                    <i class="fas fa-store mr-2 text-purple-400"></i> Informasi Toko
+                                </h3>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1">Nama Toko</label>
+                                        <input type="text" x-model="settings.storeName" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1">Alamat</label>
+                                        <textarea x-model="settings.storeAddress" rows="2" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1">Telepon</label>
+                                        <input type="text" x-model="settings.storePhone" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- API Settings -->
+                            <div class="glass-card rounded-2xl p-4">
+                                <h3 class="font-semibold mb-4 flex items-center">
+                                    <i class="fas fa-cloud mr-2 text-blue-400"></i> Koneksi Google Sheets
+                                </h3>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1">GAS Web App URL</label>
+                                        <textarea x-model="settings.gasUrl" rows="3" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-purple-500"></textarea>
+                                    </div>
+                                    <button @click="testConnection()" class="w-full py-3 rounded-xl border border-purple-500 text-purple-400 font-medium touch-feedback" :class="{'bg-purple-500 text-white': connectionStatus === 'connected'}">
+                                        <i class="fas" :class="connectionStatus === 'connected' ? 'fa-check' : 'fa-plug'"></i>
+                                        <span x-text="connectionStatus === 'connected' ? 'Terhubung' : 'Test Koneksi'"></span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Currency & Tax -->
+                            <div class="glass-card rounded-2xl p-4">
+                                <h3 class="font-semibold mb-4 flex items-center">
+                                    <i class="fas fa-coins mr-2 text-yellow-400"></i> Mata Uang & Pajak
+                                </h3>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1">Mata Uang</label>
+                                        <select x-model="settings.currency" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                                            <option value="EGP">🇪🇬 Pound Mesir (EGP)</option>
+                                            <option value="IDR">🇮🇩 Rupiah (IDR)</option>
+                                            <option value="USD">🇺🇸 US Dollar (USD)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 block mb-1">Pajak (%)</label>
+                                        <input type="number" x-model="settings.taxRate" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="space-y-3">
+                                <button @click="syncData()" class="w-full glass rounded-xl py-4 font-medium text-white touch-feedback flex items-center justify-center space-x-2">
+                                    <i class="fas fa-sync" :class="{'fa-spin': isSyncing}"></i>
+                                    <span x-text="isSyncing ? 'Sinkronisasi...' : 'Sinkronkan Data'"></span>
+                                </button>
+                                <button @click="exportData()" class="w-full glass rounded-xl py-4 font-medium text-white touch-feedback flex items-center justify-center space-x-2">
+                                    <i class="fas fa-download"></i>
+                                    <span>Export Data (JSON)</span>
+                                </button>
+                                <button @click="clearAllData()" class="w-full bg-red-500/20 border border-red-500/50 rounded-xl py-4 font-medium text-red-400 touch-feedback">
+                                    <i class="fas fa-trash mr-2"></i> Hapus Semua Data
+                                </button>
+                            </div>
+
+                            <div class="text-center pt-4 pb-8">
+                                <p class="text-xs text-gray-500">MASIKI POS v1.0.0</p>
+                                <p class="text-xs text-gray-600">Commercial Edition</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Bottom Navigation -->
+            <nav class="glass border-t border-gray-700 ios-safe-bottom z-30">
+                <div class="flex items-center justify-around py-2">
+                    <button @click="currentView = 'kasir'" class="flex-1 py-3 flex flex-col items-center space-y-1 touch-feedback" :class="currentView === 'kasir' ? 'text-purple-400' : 'text-gray-400'">
+                        <i class="fas fa-cash-register text-xl" :class="currentView === 'kasir' ? 'scale-110' : ''"></i>
+                        <span class="text-xs font-medium">Kasir</span>
+                    </button>
+                    <button @click="currentView = 'stok'" class="flex-1 py-3 flex flex-col items-center space-y-1 touch-feedback" :class="currentView === 'stok' ? 'text-purple-400' : 'text-gray-400'">
+                        <i class="fas fa-boxes text-xl" :class="currentView === 'stok' ? 'scale-110' : ''"></i>
+                        <span class="text-xs font-medium">Stok</span>
+                    </button>
+                    <button @click="currentView = 'laporan'" class="flex-1 py-3 flex flex-col items-center space-y-1 touch-feedback" :class="currentView === 'laporan' ? 'text-purple-400' : 'text-gray-400'">
+                        <i class="fas fa-chart-bar text-xl" :class="currentView === 'laporan' ? 'scale-110' : ''"></i>
+                        <span class="text-xs font-medium">Laporan</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <!-- MODALS & DRAWERS -->
+
+        <!-- Barcode Scanner Modal -->
+        <div x-show="showScanner" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90" x-transition>
+            <div class="w-full max-w-md">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold">Scan Barcode</h3>
+                    <button @click="stopBarcodeScanner()" class="w-10 h-10 rounded-full glass flex items-center justify-center">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div id="qr-reader" class="rounded-2xl overflow-hidden"></div>
+                <p class="text-center text-sm text-gray-400 mt-4">Arahkan kamera ke barcode produk</p>
+            </div>
+        </div>
+
+        <!-- Add Product Bottom Sheet -->
+        <div x-show="showAddProduct" class="fixed inset-0 z-50 flex items-end justify-center" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showAddProduct = false"></div>
+            <div class="relative w-full max-w-lg bg-gray-900 rounded-t-3xl p-6 bottom-sheet max-h-[90vh] overflow-y-auto custom-scrollbar" :class="showAddProduct ? '' : 'closed'" @touchstart="handleTouchStart" @touchmove="handleTouchMove" @touchend="handleTouchEnd">
+                <div class="w-12 h-1 bg-gray-700 rounded-full mx-auto mb-6"></div>
+                
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold" x-text="editingProduct ? 'Edit Produk' : 'Tambah Produk Baru'"></h3>
+                    <button @click="closeAddProduct()" class="w-10 h-10 rounded-full glass flex items-center justify-center">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <form @submit.prevent="saveProduct()" class="space-y-4 pb-8">
+                    <div>
+                        <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Barcode</label>
+                        <div class="flex space-x-2">
+                            <input type="text" x-model="newProduct.barcode" placeholder="Scan atau ketik barcode" class="flex-1 bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                            <button type="button" @click="startBarcodeScannerForProduct()" class="w-12 rounded-xl gradient-bg flex items-center justify-center touch-feedback">
+                                <i class="fas fa-barcode text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Nama Produk *</label>
+                        <input type="text" x-model="newProduct.name" required placeholder="Contoh: Indomie Goreng" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Kategori</label>
+                            <select x-model="newProduct.category" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                                <option value="Umum">Umum</option>
+                                <option value="Makanan">Makanan</option>
+                                <option value="Minuman">Minuman</option>
+                                <option value="Snack">Snack</option>
+                                <option value="Kebutuhan Rumah">Kebutuhan Rumah</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Stok Awal</label>
+                            <input type="number" x-model.number="newProduct.stock" min="0" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Harga Modal *</label>
+                            <input type="number" x-model.number="newProduct.costPrice" required min="0" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Harga Jual *</label>
+                            <input type="number" x-model.number="newProduct.price" required min="0" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-purple-500/10 border border-purple-500/30">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm text-gray-300">Profit per Unit</span>
+                            <span class="font-bold text-purple-400" x-text="formatCurrency((newProduct.price || 0) - (newProduct.costPrice || 0))"></span>
+                        </div>
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-sm text-gray-300">Margin</span>
+                            <span class="font-bold text-green-400" x-text="newProduct.costPrice > 0 ? Math.round(((newProduct.price - newProduct.costPrice) / newProduct.costPrice) * 100) + '%' : '0%'"></span>
+                        </div>
+                    </div>
+
+                    <div class="flex space-x-3 pt-4">
+                        <button type="button" @click="closeAddProduct()" class="flex-1 py-4 rounded-xl glass font-medium text-gray-300 touch-feedback">Batal</button>
+                        <button type="submit" class="flex-1 py-4 rounded-xl gradient-bg font-bold text-white shadow-lg shadow-purple-500/30 touch-feedback">
+                            <i class="fas fa-save mr-2"></i> Simpan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Cart Details Modal -->
+        <div x-show="showCartDetails" class="fixed inset-0 z-50 flex items-end justify-center" x-transition>
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showCartDetails = false"></div>
+            <div class="relative w-full max-w-lg bg-gray-900 rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto custom-scrollbar slide-in">
+                <div class="w-12 h-1 bg-gray-700 rounded-full mx-auto mb-6"></div>
+                
+                <h3 class="text-xl font-bold mb-4">Detail Keranjang</h3>
+                
+                <div class="space-y-3 mb-6">
+                    <template x-for="(item, index) in cart" :key="index">
+                        <div class="glass-card rounded-xl p-3 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-lg gradient-bg-2 flex items-center justify-center">
+                                    <i class="fas fa-box text-white"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-sm" x-text="item.name"></h4>
+                                    <p class="text-xs text-gray-400" x-text="formatCurrency(item.price) + ' x ' + item.quantity"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="font-bold" x-text="formatCurrency(item.price * item.quantity)"></span>
+                                <button @click="removeFromCart(index)" class="w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center touch-feedback">
+                                    <i class="fas fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="border-t border-gray-700 pt-4 space-y-2 mb-6">
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-gray-400">Subtotal</span>
+                        <span x-text="formatCurrency(cartSubtotal)"></span>
+                    </div>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-gray-400">Pajak (<span x-text="settings.taxRate"></span>%)</span>
+                        <span x-text="formatCurrency(cartTax)"></span>
+                    </div>
+                    <div class="flex items-center justify-between text-lg font-bold pt-2">
+                        <span>Total</span>
+                        <span class="text-purple-400" x-text="formatCurrency(cartTotal)"></span>
+                    </div>
+                </div>
+
+                <button @click="showCartDetails = false" class="w-full py-4 rounded-xl glass font-medium touch-feedback">Tutup</button>
+            </div>
+        </div>
+
+        <!-- Checkout Modal -->
+        <div x-show="showCheckout" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" x-transition>
+            <div class="w-full max-w-md glass-card rounded-3xl p-6 scale-in">
+                <h3 class="text-xl font-bold mb-6 text-center">Pembayaran</h3>
+                
+                <div class="text-center mb-6">
+                    <p class="text-sm text-gray-400 mb-1">Total Tagihan</p>
+                    <p class="text-4xl font-bold gradient-bg bg-clip-text text-transparent" x-text="formatCurrency(cartTotal)"></p>
+                </div>
+
+                <div class="space-y-3 mb-6">
+                    <p class="text-xs text-gray-400 uppercase tracking-wider mb-2">Metode Pembayaran</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button @click="paymentMethod = 'cash'" class="p-3 rounded-xl border-2 touch-feedback flex flex-col items-center space-y-1" :class="paymentMethod === 'cash' ? 'border-purple-500 bg-purple-500/20' : 'border-gray-700'">
+                            <i class="fas fa-money-bill-wave text-xl" :class="paymentMethod === 'cash' ? 'text-purple-400' : 'text-gray-400'"></i>
+                            <span class="text-xs">Tunai</span>
+                        </button>
+                        <button @click="paymentMethod = 'card'" class="p-3 rounded-xl border-2 touch-feedback flex flex-col items-center space-y-1" :class="paymentMethod === 'card' ? 'border-purple-500 bg-purple-500/20' : 'border-gray-700'">
+                            <i class="fas fa-credit-card text-xl" :class="paymentMethod === 'card' ? 'text-purple-400' : 'text-gray-400'"></i>
+                            <span class="text-xs">Kartu</span>
+                        </button>
+                        <button @click="paymentMethod = 'transfer'" class="p-3 rounded-xl border-2 touch-feedback flex flex-col items-center space-y-1" :class="paymentMethod === 'transfer' ? 'border-purple-500 bg-purple-500/20' : 'border-gray-700'">
+                            <i class="fas fa-mobile-alt text-xl" :class="paymentMethod === 'transfer' ? 'text-purple-400' : 'text-gray-400'"></i>
+                            <span class="text-xs">Transfer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div x-show="paymentMethod === 'cash'" class="mb-6">
+                    <label class="text-xs text-gray-400 uppercase tracking-wider mb-2 block">Uang Diterima</label>
+                    <input type="number" x-model.number="cashReceived" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-4 text-2xl font-bold text-center text-white focus:outline-none focus:border-purple-500" placeholder="0">
+                    <div x-show="cashReceived >= cartTotal" class="mt-3 p-3 rounded-xl bg-green-500/20 border border-green-500/30 text-center">
+                        <p class="text-sm text-gray-300">Kembalian</p>
+                        <p class="text-2xl font-bold text-green-400" x-text="formatCurrency(cashReceived - cartTotal)"></p>
+                    </div>
+                </div>
+
+                <div class="flex space-x-3">
+                    <button @click="showCheckout = false" class="flex-1 py-4 rounded-xl glass font-medium text-gray-300 touch-feedback">Batal</button>
+                    <button @click="completeCheckout()" :disabled="paymentMethod === 'cash' && cashReceived < cartTotal" class="flex-1 py-4 rounded-xl gradient-bg font-bold text-white shadow-lg shadow-purple-500/30 touch-feedback disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-check mr-2"></i> Bayar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Add Modal -->
+        <div x-show="showQuickAdd" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" x-transition>
+            <div class="w-full max-w-sm glass-card rounded-3xl p-6 scale-in">
+                <h3 class="text-lg font-bold mb-4">Tambah Item Cepat</h3>
+                <div class="space-y-4">
+                    <input type="text" x-model="quickAddName" placeholder="Nama item" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                    <input type="number" x-model.number="quickAddPrice" placeholder="Harga" class="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-purple-500">
+                    <div class="flex space-x-3">
+                        <button @click="showQuickAdd = false" class="flex-1 py-3 rounded-xl glass font-medium text-gray-300 touch-feedback">Batal</button>
+                        <button @click="addQuickItem()" class="flex-1 py-3 rounded-xl gradient-bg font-bold text-white touch-feedback">Tambah</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Modal -->
+        <div x-show="showNotifications" class="fixed inset-0 z-50 flex items-end justify-center" x-transition>
+            <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showNotifications = false"></div>
+            <div class="relative w-full max-w-lg bg-gray-900 rounded-t-3xl p-6 max-h-[70vh] overflow-y-auto slide-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold">Notifikasi</h3>
+                    <button @click="showNotifications = false" class="w-8 h-8 rounded-full glass flex items-center justify-center">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <template x-for="notif in notifications" :key="notif.id">
+                        <div class="glass-card rounded-xl p-4 flex items-start space-x-3" :class="{'border-l-4 border-red-500': notif.type === 'warning', 'border-l-4 border-blue-500': notif.type === 'info'}">
+                            <i class="fas" :class="notif.type === 'warning' ? 'fa-exclamation-triangle text-red-400' : 'fa-info-circle text-blue-400'"></i>
+                            <div>
+                                <p class="font-medium text-sm" x-text="notif.title"></p>
+                                <p class="text-xs text-gray-400 mt-1" x-text="notif.message"></p>
+                                <p class="text-xs text-gray-500 mt-2" x-text="formatDateTime(notif.timestamp)"></p>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="notifications.length === 0" class="text-center py-8 text-gray-500">
+                        <i class="fas fa-bell-slash text-3xl mb-2"></i>
+                        <p>Tidak ada notifikasi</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div x-show="toast.show" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 z-50">
+            <div class="glass-dark px-6 py-3 rounded-full shadow-2xl flex items-center space-x-3" :class="toast.type === 'success' ? 'border-green-500/50' : toast.type === 'error' ? 'border-red-500/50' : 'border-purple-500/50'">
+                <i class="fas" :class="toast.type === 'success' ? 'fa-check-circle text-green-400' : toast.type === 'error' ? 'fa-exclamation-circle text-red-400' : 'fa-info-circle text-purple-400'"></i>
+                <span class="font-medium text-sm" x-text="toast.message"></span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function masikiPOS() {
+            return {
+                // State
+                isLoading: true,
+                loadingProgress: 0,
+                loadingText: 'Memuat aplikasi...',
+                isConfigured: false,
+                currentView: 'kasir',
+                connectionStatus: 'disconnected',
+                isSyncing: false,
+                
+                // Data
+                settings: {
+                    storeName: '',
+                    storeAddress: '',
+                    storePhone: '',
+                    gasUrl: '',
+                    currency: 'EGP',
+                    taxRate: 0
+                },
+                products: [],
+                transactions: [],
+                cart: [],
+                notifications: [],
+                
+                // UI State
+                searchQuery: '',
+                stockSearch: '',
+                isSearching: false,
+                filteredProducts: [],
+                selectedCategory: 'Semua',
+                categories: ['Semua', 'Makanan', 'Minuman', 'Snack', 'Kebutuhan Rumah', 'Lainnya'],
+                reportFilter: 'hari',
+                showScanner: false,
+                showAddProduct: false,
+                showCartDetails: false,
+                showCheckout: false,
+                showQuickAdd: false,
+                showNotifications: false,
+                editingProduct: null,
+                paymentMethod: 'cash',
+                cashReceived: 0,
+                quickAddName: '',
+                quickAddPrice: 0,
+                
+                // New Product Form
+                newProduct: {
+                    barcode: '',
+                    name: '',
+                    category: 'Umum',
+                    stock: 0,
+                    costPrice: 0,
+                    price: 0
+                },
+                
+                // Toast
+                toast: {
+                    show: false,
+                    message: '',
+                    type: 'info'
+                },
+                
+                // Touch handling for bottom sheet
+                touchStartY: 0,
+                touchCurrentY: 0,
+                
+                // Computed
+                get productsByCategory() {
+                    if (this.selectedCategory === 'Semua') return this.products;
+                    return this.products.filter(p => p.category === this.selectedCategory);
+                },
+                
+                get filteredStockProducts() {
+                    if (!this.stockSearch) return this.products;
+                    const q = this.stockSearch.toLowerCase();
+                    return this.products.filter(p => 
+                        p.name.toLowerCase().includes(q) || 
+                        (p.barcode && p.barcode.includes(q))
+                    );
+                },
+                
+                get cartSubtotal() {
+                    return this.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                },
+                
+                get cartTax() {
+                    return this.cartSubtotal * (this.settings.taxRate / 100);
+                },
+                
+                get cartTotal() {
+                    return this.cartSubtotal + this.cartTax;
+                },
+                
+                get currentDateTime() {
+                    return new Date().toLocaleString('id-ID', { 
+                        weekday: 'short', 
+                        day: 'numeric', 
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                },
+                
+                get todaySales() {
+                    const today = new Date().toDateString();
+                    return this.transactions
+                        .filter(t => new Date(t.timestamp).toDateString() === today && t.status === 'completed')
+                        .reduce((sum, t) => sum + t.total, 0);
+                },
+                
+                get todayProfit() {
+                    const today = new Date().toDateString();
+                    return this.transactions
+                        .filter(t => new Date(t.timestamp).toDateString() === today && t.status === 'completed')
+                        .reduce((sum, t) => sum + (t.profit || 0), 0);
+                },
+                
+                get todayTransactions() {
+                    const today = new Date().toDateString();
+                    return this.transactions.filter(t => new Date(t.timestamp).toDateString() === today).length;
+                },
+                
+                get todayItemsSold() {
+                    const today = new Date().toDateString();
+                    return this.transactions
+                        .filter(t => new Date(t.timestamp).toDateString() === today && t.status === 'completed')
+                        .reduce((sum, t) => sum + t.items.reduce((iSum, i) => iSum + i.quantity, 0), 0);
+                },
+                
+                get filteredTransactions() {
+                    const now = new Date();
+                    let filtered = this.transactions;
+                    
+                    if (this.reportFilter === 'hari') {
+                        const today = now.toDateString();
+                        filtered = filtered.filter(t => new Date(t.timestamp).toDateString() === today);
+                    } else if (this.reportFilter === 'minggu') {
+                        const weekAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
+                        filtered = filtered.filter(t => new Date(t.timestamp) >= weekAgo);
+                    } else if (this.reportFilter === 'bulan') {
+                        const monthAgo = new Date(now - 30 * 24 * 60 * 60 * 1000);
+                        filtered = filtered.filter(t => new Date(t.timestamp) >= monthAgo);
                     }
-                });
+                    
+                    return filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                },
+                
+                // Methods
+                initApp() {
+                    this.loadSettings();
+                    this.simulateLoading();
+                    
+                    // Update time
+                    setInterval(() => {
+                        this.$forceUpdate();
+                    }, 60000);
+                    
+                    // Check low stock
+                    setInterval(() => {
+                        this.checkLowStock();
+                    }, 300000);
+                },
+                
+                simulateLoading() {
+                    const steps = [
+                        { progress: 20, text: 'Memuat konfigurasi...' },
+                        { progress: 40, text: 'Menginisialisasi database...' },
+                        { progress: 60, text: 'Memuat data produk...' },
+                        { progress: 80, text: 'Menyiapkan antarmuka...' },
+                        { progress: 100, text: 'Siap!' }
+                    ];
+                    
+                    let i = 0;
+                    const interval = setInterval(() => {
+                        if (i < steps.length) {
+                            this.loadingProgress = steps[i].progress;
+                            this.loadingText = steps[i].text;
+                            i++;
+                        } else {
+                            clearInterval(interval);
+                            this.isLoading = false;
+                            if (this.isConfigured) {
+                                this.loadData();
+                            }
+                        }
+                    }, 400);
+                },
+                
+                loadSettings() {
+                    const saved = localStorage.getItem('masiki_settings');
+                    if (saved) {
+                        this.settings = JSON.parse(saved);
+                        this.isConfigured = true;
+                    }
+                },
+                
+                saveSettings() {
+                    if (!this.settings.storeName || !this.settings.gasUrl) {
+                        this.showToast('Lengkapi semua field wajib', 'error');
+                        return;
+                    }
+                    localStorage.setItem('masiki_settings', JSON.stringify(this.settings));
+                    this.isConfigured = true;
+                    this.showToast('Pengaturan berhasil disimpan!', 'success');
+                    this.loadData();
+                },
+                
+                async loadData() {
+                    // Load from localStorage first (fast)
+                    const savedProducts = localStorage.getItem('masiki_products');
+                    const savedTransactions = localStorage.getItem('masiki_transactions');
+                    
+                    if (savedProducts) {
+                        this.products = JSON.parse(savedProducts);
+                    }
+                    if (savedTransactions) {
+                        this.transactions = JSON.parse(savedTransactions);
+                    }
+                    
+                    // Then sync with Google Sheets
+                    await this.syncData();
+                },
+                
+                async syncData() {
+                    if (!this.settings.gasUrl) return;
+                    
+                    this.isSyncing = true;
+                    try {
+                        // Fetch products from GAS
+                        const response = await fetch(this.settings.gasUrl + '?action=getProducts');
+                        const data = await response.json();
+                        
+                        if (data.success && data.products) {
+                            this.products = data.products;
+                            localStorage.setItem('masiki_products', JSON.stringify(this.products));
+                        }
+                        
+                        // Fetch transactions
+                        const transResponse = await fetch(this.settings.gasUrl + '?action=getTransactions');
+                        const transData = await transResponse.json();
+                        
+                        if (transData.success && transData.transactions) {
+                            this.transactions = transData.transactions;
+                            localStorage.setItem('masiki_transactions', JSON.stringify(this.transactions));
+                        }
+                        
+                        this.connectionStatus = 'connected';
+                        this.showToast('Data berhasil disinkronkan', 'success');
+                    } catch (error) {
+                        console.error('Sync error:', error);
+                        this.connectionStatus = 'error';
+                        this.showToast('Gagal sinkronisasi, menggunakan data lokal', 'error');
+                    } finally {
+                        this.isSyncing = false;
+                    }
+                },
+                
+                async testConnection() {
+                    await this.syncData();
+                },
+                
+                searchProducts() {
+                    if (!this.searchQuery) {
+                        this.isSearching = false;
+                        this.filteredProducts = [];
+                        return;
+                    }
+                    
+                    this.isSearching = true;
+                    const q = this.searchQuery.toLowerCase();
+                    this.filteredProducts = this.products.filter(p => 
+                        p.name.toLowerCase().includes(q) || 
+                        (p.barcode && p.barcode.includes(q))
+                    );
+                },
+                
+                addToCart(product) {
+                    if (product.stock <= 0) {
+                        this.showToast('Stok habis!', 'error');
+                        if (navigator.vibrate) navigator.vibrate([100, 100, 100]);
+                        return;
+                    }
+                    
+                    const existing = this.cart.find(item => item.id === product.id);
+                    if (existing) {
+                        if (existing.quantity >= product.stock) {
+                            this.showToast('Stok tidak mencukupi', 'error');
+                            return;
+                        }
+                        existing.quantity++;
+                    } else {
+                        this.cart.push({
+                            id: product.id,
+                            name: product.name,
+                            price: product.price,
+                            costPrice: product.costPrice,
+                            quantity: 1
+                        });
+                    }
+                    
+                    if (navigator.vibrate) navigator.vibrate(50);
+                    this.showToast(`${product.name} ditambahkan`, 'success');
+                },
+                
+                removeFromCart(index) {
+                    this.cart.splice(index, 1);
+                },
+                
+                addQuickItem() {
+                    if (!this.quickAddName || !this.quickAddPrice) {
+                        this.showToast('Lengkapi data item', 'error');
+                        return;
+                    }
+                    
+                    this.cart.push({
+                        id: 'quick_' + Date.now(),
+                        name: this.quickAddName,
+                        price: parseFloat(this.quickAddPrice),
+                        costPrice: 0,
+                        quantity: 1,
+                        isQuickAdd: true
+                    });
+                    
+                    this.showQuickAdd = false;
+                    this.quickAddName = '';
+                    this.quickAddPrice = 0;
+                    this.showToast('Item ditambahkan ke keranjang', 'success');
+                },
+                
+                processCheckout() {
+                    if (this.cart.length === 0) {
+                        this.showToast('Keranjang kosong!', 'error');
+                        return;
+                    }
+                    this.cashReceived = this.cartTotal;
+                    this.showCheckout = true;
+                },
+                
+                async completeCheckout() {
+                    const transaction = {
+                        id: 'TRX' + Date.now(),
+                        timestamp: new Date().toISOString(),
+                        items: [...this.cart],
+                        subtotal: this.cartSubtotal,
+                        tax: this.cartTax,
+                        total: this.cartTotal,
+                        paymentMethod: this.paymentMethod,
+                        status: 'completed',
+                        profit: this.cart.reduce((sum, item) => sum + ((item.price - (item.costPrice || 0)) * item.quantity), 0)
+                    };
+                    
+                    // Update stock
+                    this.cart.forEach(item => {
+                        if (!item.isQuickAdd) {
+                            const product = this.products.find(p => p.id === item.id);
+                            if (product) {
+                                product.stock -= item.quantity;
+                            }
+                        }
+                    });
+                    
+                    // Save transaction
+                    this.transactions.unshift(transaction);
+                    
+                    // Persist to localStorage
+                    localStorage.setItem('masiki_products', JSON.stringify(this.products));
+                    localStorage.setItem('masiki_transactions', JSON.stringify(this.transactions));
+                    
+                    // Sync to Google Sheets
+                    try {
+                        await fetch(this.settings.gasUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                action: 'saveTransaction',
+                                transaction: transaction
+                            })
+                        });
+                        
+                        // Update stock in sheets
+                        await fetch(this.settings.gasUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                action: 'updateStock',
+                                products: this.products
+                            })
+                        });
+                    } catch (error) {
+                        console.error('Save error:', error);
+                    }
+                    
+                    // Reset cart
+                    this.cart = [];
+                    this.showCheckout = false;
+                    this.showCartDetails = false;
+                    
+                    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                    this.showToast('Transaksi berhasil!', 'success');
+                    
+                    // Show receipt option
+                    setTimeout(() => {
+                        if (confirm('Cetak struk?')) {
+                            this.printReceipt(transaction);
+                        }
+                    }, 500);
+                },
+                
+                printReceipt(transaction) {
+                    const receipt = `
+${this.settings.storeName}
+${this.settings.storeAddress || ''}
+${this.settings.storePhone || ''}
+--------------------------------
+No: ${transaction.id}
+Tgl: ${new Date(transaction.timestamp).toLocaleString('id-ID')}
+--------------------------------
+${transaction.items.map(i => `${i.name}
+ ${i.quantity} x ${this.formatCurrency(i.price)} = ${this.formatCurrency(i.price * i.quantity)}`).join('\n')}
+--------------------------------
+Subtotal: ${this.formatCurrency(transaction.subtotal)}
+Pajak (${this.settings.taxRate}%): ${this.formatCurrency(transaction.tax)}
+TOTAL: ${this.formatCurrency(transaction.total)}
+Bayar: ${this.formatCurrency(transaction.paymentMethod === 'cash' ? this.cashReceived : transaction.total)}
+${transaction.paymentMethod === 'cash' ? `Kembali: ${this.formatCurrency(this.cashReceived - transaction.total)}` : ''}
+--------------------------------
+Metode: ${transaction.paymentMethod.toUpperCase()}
+Status: LUNAS
+--------------------------------
+Terima kasih atas kunjungan Anda!
+                    `;
+                    
+                    const printWindow = window.open('', '_blank');
+                    printWindow.document.write(`<pre style="font-family: monospace; font-size: 12px; padding: 20px;">${receipt}</pre>`);
+                    printWindow.document.close();
+                    printWindow.print();
+                },
+                
+                openAddProductDrawer() {
+                    this.editingProduct = null;
+                    this.newProduct = {
+                        barcode: '',
+                        name: '',
+                        category: 'Umum',
+                        stock: 0,
+                        costPrice: 0,
+                        price: 0
+                    };
+                    this.showAddProduct = true;
+                },
+                
+                editProduct(product) {
+                    this.editingProduct = product;
+                    this.newProduct = { ...product };
+                    this.showAddProduct = true;
+                },
+                
+                closeAddProduct() {
+                    this.showAddProduct = false;
+                    this.editingProduct = null;
+                },
+                
+                async saveProduct() {
+                    if (!this.newProduct.name || !this.newProduct.price) {
+                        this.showToast('Lengkapi data wajib', 'error');
+                        return;
+                    }
+                    
+                    const productData = {
+                        ...this.newProduct,
+                        id: this.editingProduct ? this.editingProduct.id : 'PROD' + Date.now()
+                    };
+                    
+                    if (this.editingProduct) {
+                        const index = this.products.findIndex(p => p.id === this.editingProduct.id);
+                        if (index !== -1) {
+                            this.products[index] = productData;
+                        }
+                    } else {
+                        this.products.unshift(productData);
+                    }
+                    
+                    localStorage.setItem('masiki_products', JSON.stringify(this.products));
+                    
+                    // Sync to Google Sheets
+                    try {
+                        await fetch(this.settings.gasUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                action: 'saveProduct',
+                                product: productData
+                            })
+                        });
+                    } catch (error) {
+                        console.error('Save product error:', error);
+                    }
+                    
+                    this.closeAddProduct();
+                    this.showToast(this.editingProduct ? 'Produk diperbarui!' : 'Produk ditambahkan!', 'success');
+                },
+                
+                async updateStock(product, change) {
+                    const newStock = product.stock + change;
+                    if (newStock < 0) {
+                        this.showToast('Stok tidak boleh negatif', 'error');
+                        return;
+                    }
+                    
+                    product.stock = newStock;
+                    localStorage.setItem('masiki_products', JSON.stringify(this.products));
+                    
+                    // Sync to Google Sheets
+                    try {
+                        await fetch(this.settings.gasUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                action: 'updateStock',
+                                products: this.products
+                            })
+                        });
+                    } catch (error) {
+                        console.error('Update stock error:', error);
+                    }
+                    
+                    this.showToast(`Stok ${product.name} diperbarui`, 'success');
+                },
+                
+                startBarcodeScanner() {
+                    this.showScanner = true;
+                    setTimeout(() => {
+                        const html5QrcodeScanner = new Html5Qrcode("qr-reader");
+                        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+                        
+                        html5QrcodeScanner.start(
+                            { facingMode: "environment" },
+                            config,
+                            (decodedText) => {
+                                this.searchQuery = decodedText;
+                                this.searchProducts();
+                                this.stopBarcodeScanner();
+                                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                                this.showToast('Barcode terdeteksi: ' + decodedText, 'success');
+                            },
+                            (error) => {}
+                        ).catch(err => {
+                            console.error('Scanner error:', err);
+                            this.showToast('Gagal mengakses kamera', 'error');
+                        });
+                        
+                        this.scannerInstance = html5QrcodeScanner;
+                    }, 100);
+                },
+                
+                startBarcodeScannerForProduct() {
+                    this.showScanner = true;
+                    setTimeout(() => {
+                        const html5QrcodeScanner = new Html5Qrcode("qr-reader");
+                        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+                        
+                        html5QrcodeScanner.start(
+                            { facingMode: "environment" },
+                            config,
+                            (decodedText) => {
+                                this.newProduct.barcode = decodedText;
+                                this.stopBarcodeScanner();
+                                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                                this.showToast('Barcode tersimpan: ' + decodedText, 'success');
+                            },
+                            (error) => {}
+                        ).catch(err => {
+                            console.error('Scanner error:', err);
+                            this.showToast('Gagal mengakses kamera', 'error');
+                        });
+                        
+                        this.scannerInstance = html5QrcodeScanner;
+                    }, 100);
+                },
+                
+                stopBarcodeScanner() {
+                    this.showScanner = false;
+                    if (this.scannerInstance) {
+                        this.scannerInstance.stop().catch(() => {});
+                        this.scannerInstance = null;
+                    }
+                },
+                
+                handleTouchStart(e) {
+                    this.touchStartY = e.touches[0].clientY;
+                },
+                
+                handleTouchMove(e) {
+                    this.touchCurrentY = e.touches[0].clientY;
+                },
+                
+                handleTouchEnd() {
+                    const diff = this.touchCurrentY - this.touchStartY;
+                    if (diff > 100) {
+                        this.showAddProduct = false;
+                    }
+                },
+                
+                checkLowStock() {
+                    const lowStockProducts = this.products.filter(p => p.stock <= 5);
+                    lowStockProducts.forEach(product => {
+                        const exists = this.notifications.find(n => n.productId === product.id && n.type === 'warning');
+                        if (!exists) {
+                            this.notifications.unshift({
+                                id: Date.now() + Math.random(),
+                                type: 'warning',
+                                title: 'Stok Menipis',
+                                message: `${product.name} tersisa ${product.stock} unit`,
+                                productId: product.id,
+                                timestamp: new Date().toISOString()
+                            });
+                        }
+                    });
+                },
+                
+                showToast(message, type = 'info') {
+                    this.toast = { show: true, message, type };
+                    setTimeout(() => {
+                        this.toast.show = false;
+                    }, 3000);
+                },
+                
+                formatCurrency(amount) {
+                    if (this.settings.currency === 'EGP') {
+                        return '£' + parseFloat(amount).toFixed(2);
+                    } else if (this.settings.currency === 'IDR') {
+                        return 'Rp ' + parseFloat(amount).toLocaleString('id-ID');
+                    } else {
+                        return '$' + parseFloat(amount).toFixed(2);
+                    }
+                },
+                
+                formatDateTime(isoString) {
+                    return new Date(isoString).toLocaleString('id-ID', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                },
+                
+                exportData() {
+                    const data = {
+                        products: this.products,
+                        transactions: this.transactions,
+                        settings: this.settings,
+                        exportDate: new Date().toISOString()
+                    };
+                    
+                    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `masiki_backup_${new Date().toISOString().split('T')[0]}.json`;
+                    a.click();
+                    
+                    this.showToast('Data berhasil diexport!', 'success');
+                },
+                
+                clearAllData() {
+                    if (confirm('Yakin ingin menghapus semua data? Tindakan ini tidak dapat dibatalkan.')) {
+                        localStorage.removeItem('masiki_products');
+                        localStorage.removeItem('masiki_transactions');
+                        localStorage.removeItem('masiki_settings');
+                        this.products = [];
+                        this.transactions = [];
+                        this.isConfigured = false;
+                        this.settings = {
+                            storeName: '',
+                            storeAddress: '',
+                            storePhone: '',
+                            gasUrl: '',
+                            currency: 'EGP',
+                            taxRate: 0
+                        };
+                        this.showToast('Semua data telah dihapus', 'success');
+                    }
+                }
             }
-        } catch(e) {}
-        setTimeout(pollUpdates, 3000);
-    }
-
-    function saveLocal(sender, text, type, reply) {
-        let logs = JSON.parse(localStorage.getItem('mc_logs')) || [];
-        logs.push({sender, text, type, reply});
-        localStorage.setItem('mc_logs', JSON.stringify(logs.slice(-50)));
-    }
-
-    window.onload = () => {
-        let logs = JSON.parse(localStorage.getItem('mc_logs')) || [];
-        logs.forEach(l => addBubble(l.sender, l.text, l.type, l.reply));
-        pollUpdates();
-    };
-
-    // Auto-expand textarea
-    const tx = document.getElementById('text-input');
-    tx.oninput = function() {
-        this.style.height = "auto";
-        this.style.height = (this.scrollHeight) + "px";
-    };
-</script>
-
+        }
+    </script>
 </body>
 </html>
